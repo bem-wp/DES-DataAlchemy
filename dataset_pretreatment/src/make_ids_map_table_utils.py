@@ -193,14 +193,18 @@ def data_quality_summary(df: pd.DataFrame, output_path: str):
 def deduplicate_byproduct_table(df, group_cols, output_dir):
     """
     对副产物表格进行去重操作，并将所有重复明细整合到单个具有良好可读性的审查报表中。
-    
+
+    去重规则：直接留一（按 group_cols 保留首次出现的行）；
+    去重完成后额外丢弃 ismiles 为空（NaN/None）的行，被丢弃行的明细
+    并入审查报表的 Dropped_Null_Ismiles sheet 留痕。
+
     Parameters:
     df: DataFrame - 输入数据框
     group_cols: list - 用于判断重复的列名列表
     output_dir: str or Path - 输出目录路径
-    
+
     Returns:
-    DataFrame: 去重后的数据框
+    DataFrame: 去重并丢弃 ismiles 空值行后的数据框
     """
     # 1. 处理输出目录与基础清理
     output_path = Path(output_dir)
@@ -221,23 +225,24 @@ def deduplicate_byproduct_table(df, group_cols, output_dir):
     print(f"涉及重复的总行数: {total_duplicates}")
     
     # 3. 处理重复明细并输出合并报表 (一表搞定留痕)
+    #    无论是否有重复都先写出该工作簿，供后续追加 Dropped_Null_Ismiles sheet
+    detail_path = output_path / 'byproduct_duplicated_details.xlsx'
     duplicates_df = byproduct_table[is_duplicate].copy()
-    
+
+    # 添加分组编号
+    duplicates_df['_duplicate_group'] = duplicates_df.groupby(group_cols, dropna=False).ngroup() + 1
+
+    # 排序：按分组编号 -> Excel行号 排序
+    sorted_dups = duplicates_df.sort_values(by=['_duplicate_group', 'original_excel_index'])
+
+    # 调整列顺序，把核心溯源字段放在最前面
+    cols = ['_duplicate_group', 'original_excel_index'] + \
+           [c for c in sorted_dups.columns if c not in ['_duplicate_group', 'original_excel_index']]
+    sorted_dups = sorted_dups[cols]
+
+    sorted_dups.to_excel(detail_path, index=False, sheet_name='Duplicated_Details')
+
     if not duplicates_df.empty:
-        # 添加分组编号
-        duplicates_df['_duplicate_group'] = duplicates_df.groupby(group_cols, dropna=False).ngroup() + 1
-        
-        # 排序：按分组编号 -> Excel行号 排序
-        sorted_dups = duplicates_df.sort_values(by=['_duplicate_group', 'original_excel_index'])
-        
-        # 调整列顺序，把核心溯源字段放在最前面
-        cols = ['_duplicate_group', 'original_excel_index'] + \
-               [c for c in sorted_dups.columns if c not in ['_duplicate_group', 'original_excel_index']]
-        sorted_dups = sorted_dups[cols]
-        
-        detail_path = output_path / 'byproduct_duplicated_details.xlsx'
-        sorted_dups.to_excel(detail_path, index=False)
-        
         # 使用 openpyxl 合并重复组单元格以提升可读性
         try:
             wb = load_workbook(detail_path)
@@ -258,18 +263,34 @@ def deduplicate_byproduct_table(df, group_cols, output_dir):
         except Exception as e:
             print(f"警告: 单元格合并优化失败，但数据已保存。错误信息: {e}")
     else:
-        print("未发现重复数据，跳过生成重复明细表。")
+        print("未发现重复数据。")
 
     # 4. 执行直接留一去重
     original_rows = len(byproduct_table)
     byproduct_table_deduplicated = byproduct_table.drop_duplicates(subset=group_cols, keep='first')
-    
+    deduplicated_rows = len(byproduct_table_deduplicated)
+
+    # 5. 去重后丢弃 ismiles 为空的行，被丢弃行的明细并入审查报表留痕
+    dropped_null_count = 0
+    if 'ismiles' in byproduct_table_deduplicated.columns:
+        null_mask = byproduct_table_deduplicated['ismiles'].isna()
+        dropped_null_rows = byproduct_table_deduplicated[null_mask].copy()
+        dropped_null_count = len(dropped_null_rows)
+        if dropped_null_count > 0:
+            with pd.ExcelWriter(detail_path, mode='a', engine='openpyxl',
+                                if_sheet_exists='replace') as writer:
+                dropped_null_rows.to_excel(writer, sheet_name='Dropped_Null_Ismiles', index=False)
+            print(f"已丢弃 ismiles 为空的行 {dropped_null_count} 行，明细见: {detail_path} [Dropped_Null_Ismiles]")
+        byproduct_table_deduplicated = byproduct_table_deduplicated[~null_mask]
+
     # 返回前清理掉溯源辅助列
     final_result = byproduct_table_deduplicated.drop(columns=['original_excel_index'])
     cleaned_rows = len(final_result)
-    
-    print("开始去重，规则：直接留一")
+
+    print("开始去重，规则：直接留一 + 丢弃 ismiles 空值行")
     print(f"原始行数: {original_rows}")
-    print(f"去重后行数: {cleaned_rows}")
-    
+    print(f"去重后行数 (留一): {deduplicated_rows}")
+    print(f"丢弃 ismiles 空值行数: {dropped_null_count}")
+    print(f"最终行数: {cleaned_rows}")
+
     return final_result
