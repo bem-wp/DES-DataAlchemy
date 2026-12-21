@@ -2,30 +2,32 @@
 # Install: pip install -r requirements.txt
 
 # Data handling
-pandas
-numpy
-openpyxl
+pandas==3.0.1
+numpy==2.4.2
+openpyxl==3.1.5
+xlsxwriter==3.2.9
 
 # Config & environment
-pyyaml
-python-dotenv
+pyyaml==6.0.3
+python-dotenv==1.2.2
 
 # HTTP & retry
-requests
-httpx
-tenacity
+requests==2.32.5
+httpx==0.28.1
+tenacity==9.1.4
 
 # LLM & extraction clients
-openai            # DeepSeek / Qwen via OpenAI-compatible API
-landingai-ade     # LandingAI ADE (imports as landingai_ade)
+openai==2.32.0                        # DeepSeek / Qwen via OpenAI-compatible API
+landingai-ade==1.6.0                  # LandingAI ADE (imports as landingai_ade)
 
 # PDF parsing & imaging
-pymupdf           # imports as fitz
-pillow            # imports as PIL
+pymupdf==1.27.1                       # imports as fitz
+pillow==12.1.1                        # imports as PIL
 
 # Review web app
-gradio
+gradio==6.9.0
 
-# Stage 2 cheminformatics
-pubchempy
-rdkit
+# Stage 2 cheminformatics & notebooks
+pubchempy==1.0.5
+rdkit==2026.9.2
+ipykernel==7.2.0
