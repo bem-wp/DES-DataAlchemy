@@ -113,8 +113,6 @@ DES-DataAlchemy/
 | DeepSeek | Step `01` (application-scenario extraction) | Sign up at [platform.deepseek.com](https://platform.deepseek.com), open **API Keys** and create a key (API is billed; top up first) | `DEEPSEEK_API_KEY` |
 | Qwen (Alibaba Cloud Model Studio / DashScope, compatible-mode API) | Steps `02` and `04` (SI / main-text screening) | Log in at [bailian.console.aliyun.com](https://bailian.console.aliyun.com) (Model Studio / 百炼, formerly DashScope), activate the service and create an **API Key** | `QWEN_API_KEY` |
 | LandingAI ADE / Vision Agent | Step `06` (PDF parse + structured extraction) | Register at [landing.ai](https://landing.ai), open the LandingAI ADE / Vision Agent console and create an **API Key** | `VISION_AGENT_API_KEY` |
-| Crossref | Step `00` (DOI metadata lookup) | No key required (public API) | — |
-| PubChem | Stage 2, notebook `00` (compound ID/SMILES lookup) | No key required (public API; network access needed) | — |
 
 Steps `03`, `05`, `07`, `09`, `10` and the review UI `08` run locally and require no API key.
 
